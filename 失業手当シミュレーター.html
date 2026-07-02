@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>失業手当・再就職手当 シミュレーター｜ゆるっと退職金</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hiragino Sans','Meiryo',sans-serif;background:#F0EDE8;color:#1E1C1A;min-height:100vh;padding:2.5rem 1rem 4rem}
+
+.container{max-width:600px;margin:0 auto}
+
+/* ヘッダー */
+.hero{text-align:center;margin-bottom:2rem}
+.hero-badge{display:inline-block;background:#5B21B6;color:#fff;font-size:11px;font-weight:600;letter-spacing:.08em;padding:4px 14px;border-radius:20px;margin-bottom:.75rem}
+.hero h1{font-size:24px;font-weight:700;line-height:1.4;margin-bottom:.5rem}
+.hero p{font-size:13px;color:#6B6860;line-height:1.6}
+.hero .source{font-size:11px;color:#AAA89F;margin-top:.5rem}
+
+/* カード */
+.card{background:#fff;border-radius:16px;padding:1.75rem;margin-bottom:1.25rem;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+.card-title{font-size:12px;font-weight:700;color:#5B21B6;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1.25rem;display:flex;align-items:center;gap:6px}
+.card-title::before{content:'';display:block;width:4px;height:14px;background:#5B21B6;border-radius:2px}
+
+/* 入力フォーム */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:13px;font-weight:600;color:#3A3835}
+.form-group .note{font-size:11px;color:#AAA89F;line-height:1.5;margin-top:2px}
+.form-group input,.form-group select{
+  padding:11px 14px;
+  border:1.5px solid #E0DDD6;
+  border-radius:10px;
+  background:#FAFAF8;
+  color:#1E1C1A;
+  font-size:15px;
+  font-family:inherit;
+  transition:border-color .2s;
+}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:#7C3AED;background:#fff}
+
+/* 計算ボタン */
+.calc-btn{
+  width:100%;
+  margin-top:1.5rem;
+  padding:16px;
+  background:linear-gradient(135deg,#7C3AED,#5B21B6);
+  color:#fff;
+  font-size:16px;
+  font-weight:700;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  letter-spacing:.04em;
+  box-shadow:0 4px 16px rgba(91,33,182,.35);
+  transition:transform .15s,box-shadow .15s;
+}
+.calc-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(91,33,182,.45)}
+.calc-btn:active{transform:translateY(0)}
+
+/* 結果エリア（初期非表示） */
+#results{display:none}
+
+/* セクションタイトル */
+.section-divider{display:flex;align-items:center;gap:10px;margin:1.75rem 0 1rem}
+.section-divider span{font-size:14px;font-weight:700;color:#1E1C1A;white-space:nowrap}
+.section-divider::after{content:'';flex:1;height:1.5px;background:#E0DDD6}
+
+/* 2列比較 */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.compare-col{border-radius:12px;overflow:hidden;border:1.5px solid #E0DDD6}
+.compare-col-header{padding:11px 14px;text-align:center;font-size:13px;font-weight:700}
+.col-jiko .compare-col-header{background:#FEF9EC;color:#92400E;border-bottom:1.5px solid #FDE68A}
+.col-zouga .compare-col-header{background:#F5F3FF;color:#5B21B6;border-bottom:1.5px solid #C4B5FD}
+.col-jiko{border-color:#FDE68A}
+.col-zouga{border-color:#C4B5FD}
+.compare-col-body{padding:14px}
+
+.stat-row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid #F0EDE8}
+.stat-row:last-child{border:none}
+.stat-label{font-size:12px;color:#888680}
+.stat-val{font-size:14px;font-weight:600;color:#1E1C1A}
+.stat-val.jiko-c{color:#B45309}
+.stat-val.zouga-c{color:#6D28D9}
+
+.total-block{margin-top:12px;padding:12px 14px;border-radius:10px;text-align:center}
+.col-jiko .total-block{background:#FEF9EC}
+.col-zouga .total-block{background:#F5F3FF}
+.total-block .total-label{font-size:11px;font-weight:600;color:#888680;margin-bottom:4px}
+.total-block .total-val{font-size:24px;font-weight:700}
+.col-jiko .total-block .total-val{color:#B45309}
+.col-zouga .total-block .total-val{color:#6D28D9}
+
+/* 差額バナー */
+.diff-banner{background:#F5F3FF;border:1.5px solid #C4B5FD;border-radius:10px;padding:14px 18px;text-align:center;margin-top:12px}
+.diff-banner .diff-label{font-size:12px;color:#6D28D9;margin-bottom:4px}
+.diff-banner .diff-val{font-size:22px;font-weight:700;color:#5B21B6}
+.diff-banner .diff-sub{font-size:12px;color:#6D28D9;margin-top:2px}
+
+/* 再就職手当 */
+.saishuu-col{border-radius:12px;overflow:hidden;border:1.5px solid #E0DDD6}
+.col-jiko.saishuu-col{border-color:#FDE68A}
+.col-zouga.saishuu-col{border-color:#C4B5FD}
+.saishuu-total-block{margin-top:12px;padding:12px 14px;border-radius:10px;text-align:center}
+.col-jiko .saishuu-total-block{background:#FEF9EC}
+.col-zouga .saishuu-total-block{background:#F5F3FF}
+.saishuu-total-block .stl{font-size:11px;font-weight:600;color:#888680;margin-bottom:4px}
+.saishuu-total-block .stv{font-size:22px;font-weight:700}
+.col-jiko .saishuu-total-block .stv{color:#B45309}
+.col-zouga .saishuu-total-block .stv{color:#6D28D9}
+
+.saishuu-diff{background:#ECFDF5;border:1.5px solid #6EE7B7;border-radius:10px;padding:14px 18px;text-align:center;margin-top:12px}
+.saishuu-diff .sd-label{font-size:12px;color:#065F46;margin-bottom:4px}
+.saishuu-diff .sd-val{font-size:22px;font-weight:700;color:#047857}
+.saishuu-diff .sd-sub{font-size:12px;color:#065F46;margin-top:2px}
+
+/* CTAボックス */
+.cta-card{background:linear-gradient(135deg,#7C3AED 0%,#4C1D95 100%);border-radius:16px;padding:2rem 1.5rem;color:#fff;text-align:center;margin-top:1.75rem}
+.cta-icon{font-size:32px;margin-bottom:.75rem}
+.cta-title{font-size:15px;font-weight:700;line-height:1.8;margin-bottom:.5rem}
+.cta-sub{font-size:13px;opacity:.85;line-height:1.8;margin-bottom:1.25rem}
+.cta-btn{display:inline-block;background:#fff;color:#5B21B6;font-size:14px;font-weight:700;padding:13px 28px;border-radius:10px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.15);transition:transform .15s}
+.cta-btn:hover{transform:translateY(-1px)}
+
+.note{font-size:11px;color:#AAA89F;line-height:1.9;margin-top:1.5rem}
+.brand{text-align:center;margin-top:2rem;font-size:12px;color:#AAA89F}
+.brand a{color:#7C3AED}
+
+@media(max-width:480px){
+  .form-grid,.compare{grid-template-columns:1fr}
+  .hero h1{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ヘッダー -->
+  <div class="hero">
+    <div class="hero-badge">無料シミュレーター</div>
+    <h1>失業手当・再就職手当<br>受給額シミュレーター</h1>
+    <p>退職後にもらえる給付金の目安を<br>かんたん計算できます</p>
+    <p class="source">計算式出典：厚生労働省・ハローワーク（令和7年8月1日時点）</p>
+  </div>
+
+  <!-- 入力カード -->
+  <div class="card">
+    <div class="card-title">条件を入力してください</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>月の総支給額（万円）</label>
+        <input type="number" id="salary" value="30" min="10" max="100" step="1">
+      </div>
+      <div class="form-group">
+        <label>年齢</label>
+        <select id="age">
+          <option value="29">29歳以下</option>
+          <option value="44" selected>30〜44歳</option>
+          <option value="59">45〜59歳</option>
+          <option value="64">60〜64歳</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>雇用保険の加入期間</label>
+        <select id="period">
+          <option value="1">1年未満</option>
+          <option value="5">1〜5年未満</option>
+          <option value="10" selected>5〜10年未満</option>
+          <option value="20">10〜20年未満</option>
+          <option value="30">20年以上</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>退職〜再就職までの日数</label>
+        <input type="number" id="reemploy" value="90" min="1" max="360" step="1">
+        <p class="note">※決まっていない場合は<br>大体の予定で入力してください</p>
+      </div>
+    </div>
+    <button class="calc-btn" onclick="showResults()">入力完了　→　結果を見る</button>
+  </div>
+
+  <!-- 結果エリア -->
+  <div id="results">
+
+    <!-- 失業手当 -->
+    <div class="section-divider"><span>① 失業手当の比較</span></div>
+    <div class="compare">
+      <div class="compare-col col-jiko">
+        <div class="compare-col-header">自己都合退職</div>
+        <div class="compare-col-body" id="res-jiko"></div>
+      </div>
+      <div class="compare-col col-zouga">
+        <div class="compare-col-header">就職困難者（増額可能）</div>
+        <div class="compare-col-body" id="res-zouga"></div>
+      </div>
+    </div>
+    <div class="diff-banner" id="diff-shitsugyo"></div>
+
+    <!-- 再就職手当 -->
+    <div class="section-divider"><span>② 再就職手当の比較</span></div>
+    <div class="compare">
+      <div class="saishuu-col col-jiko">
+        <div class="compare-col-header">自己都合退職</div>
+        <div class="compare-col-body" id="s-jiko"></div>
+      </div>
+      <div class="saishuu-col col-zouga">
+        <div class="compare-col-header">就職困難者（増額可能）</div>
+        <div class="compare-col-body" id="s-zouga"></div>
+      </div>
+    </div>
+    <div class="saishuu-diff" id="diff-saishuu"></div>
+
+    <!-- CTA -->
+    <div class="cta-card">
+      <div class="cta-icon">💬</div>
+      <div class="cta-title">就職困難者（増額可能）は制度が複雑なため、<br>専門家の力が必要になります。</div>
+      <div class="cta-sub">私たちは無料相談も実施しているため、<br>気になる方は公式LINEで<strong>「相談」</strong>と入力してください！！</div>
+      <a class="cta-btn" href="https://lin.ee/5XdllJD">公式LINEで「相談」と入力する →</a>
+    </div>
+
+    <p class="note">
+      ※ 本シミュレーターはハローワーク公式の計算式をもとにした概算です。実際の受給額は離職票・審査結果により異なります。<br>
+      ※ 賃金日額の上下限・給付率の逓減計算（厚生労働省告示）を適用しています。<br>
+      ※ 就職困難者（増額可能）とは、所定の要件を満たした方が対象です。詳しくはハローワークにご確認ください。<br>
+      ※ 再就職手当は残日数の2/3以上が残っている場合（70%）で計算しています。
+    </p>
+    <p class="brand">ゆるっと退職金｜退職サポート実績1,000名以上<br>
+    <a href="https://lin.ee/5XdllJD">公式LINEから無料診断</a></p>
+  </div>
+
+</div>
+
+<script>
+const CAPS={29:{wage:14510,daily:7255},44:{wage:16110,daily:8055},59:{wage:17740,daily:8870},64:{wage:16940,daily:7623}};
+const FLOOR_WAGE=3014,FLOOR_DAILY=2411;
+
+function getAgeKey(a){return a<=29?29:a<=44?44:a<=59?59:64}
+function calcRate(w){
+  if(w<=5010)return 0.8;
+  if(w<=12460)return 0.8-0.3*((w-5010)/(12460-5010));
+  return 0.5;
+}
+function calcBase(salary,ageVal){
+  const k=getAgeKey(ageVal),cap=CAPS[k];
+  const w=Math.min(Math.max((salary*10000*6)/180,FLOOR_WAGE),cap.wage);
+  const rate=calcRate(w);
+  const d=Math.min(Math.max(Math.floor(w*rate),FLOOR_DAILY),cap.daily);
+  return{dailyAmt:d,rate:Math.round(rate*100)};
+}
+function getDaysJiko(p){return p<10?90:p<20?120:150}
+function getDaysZouga(a){return a<45?300:360}
+function fmt(n){return'約'+Math.round(n/10000)+'万円'}
+function fmtD(n){return n.toLocaleString()+'円'}
+
+function renderShitsugyo(bodyId,days,base,cc,wait,start){
+  const total=base.dailyAmt*days;
+  document.getElementById(bodyId).innerHTML=`
+    <div class="stat-row"><span class="stat-label">給付日数</span><span class="stat-val ${cc}">${days}日</span></div>
+    <div class="stat-row"><span class="stat-label">日額</span><span class="stat-val">${fmtD(base.dailyAmt)}</span></div>
+    <div class="stat-row"><span class="stat-label">待期期間</span><span class="stat-val">${wait}</span></div>
+    <div class="stat-row"><span class="stat-label">振込開始</span><span class="stat-val">${start}</span></div>
+    <div class="total-block">
+      <div class="total-label">総受給額目安</div>
+      <div class="total-val">${fmt(total)}</div>
+    </div>`;
+  return total;
+}
+
+function renderSaishuu(bodyId,days,reemploy,base,cc){
+  const received=Math.round(base.dailyAmt*Math.min(reemploy,days));
+  const remaining=Math.max(0,days-reemploy);
+  const rate=remaining>=days*2/3?0.7:0.6;
+  const saishuu=remaining>0?Math.round(base.dailyAmt*remaining*rate):0;
+  const total=received+saishuu;
+
+  let saishuuRow=remaining>0
+    ?`<div class="stat-row"><span class="stat-label">再就職手当（残${remaining}日×${Math.round(rate*100)}%）</span><span class="stat-val" style="color:#2563EB">${fmt(saishuu)}</span></div>`
+    :`<div class="stat-row"><span class="stat-label">再就職手当</span><span class="stat-val" style="color:#AAA89F">対象外</span></div>`;
+
+  document.getElementById(bodyId).innerHTML=`
+    <div class="stat-row"><span class="stat-label">再就職までの期間</span><span class="stat-val">${reemploy}日</span></div>
+    <div class="stat-row"><span class="stat-label">受給した失業手当</span><span class="stat-val">${fmt(received)}</span></div>
+    ${saishuuRow}
+    <div class="saishuu-total-block">
+      <div class="stl">失業手当＋再就職手当 合計</div>
+      <div class="stv">${fmt(total)}</div>
+    </div>`;
+  return total;
+}
+
+function showResults(){
+  const salary=parseFloat(document.getElementById('salary').value)||30;
+  const ageVal=parseInt(document.getElementById('age').value);
+  const period=parseInt(document.getElementById('period').value);
+  const reemploy=parseInt(document.getElementById('reemploy').value)||90;
+  const base=calcBase(salary,ageVal);
+  const dJ=getDaysJiko(period);
+  const dZ=getDaysZouga(ageVal);
+
+  // 失業手当
+  const tJ=renderShitsugyo('res-jiko',dJ,base,'jiko-c','7日＋給付制限1ヶ月','約3ヶ月後');
+  const tZ=renderShitsugyo('res-zouga',dZ,base,'zouga-c','7日のみ','約2ヶ月後');
+  document.getElementById('diff-shitsugyo').innerHTML=`
+    <div class="diff-label">就職困難者（増額可能）の方が多い受給額</div>
+    <div class="diff-val">${fmt(tZ-tJ)}</div>
+    <div class="diff-sub">失業手当だけでこれだけの差が生まれます</div>`;
+
+  // 再就職手当
+  const sJ=renderSaishuu('s-jiko',dJ,reemploy,base,'jiko-c');
+  const sZ=renderSaishuu('s-zouga',dZ,reemploy,base,'zouga-c');
+  document.getElementById('diff-saishuu').innerHTML=`
+    <div class="sd-label">就職困難者（増額可能）の方が多い合計額</div>
+    <div class="sd-val">${fmt(sZ-sJ)}</div>
+    <div class="sd-sub">失業手当＋再就職手当の合計での差額</div>`;
+
+  // 表示してスクロール
+  const el=document.getElementById('results');
+  el.style.display='block';
+  setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),50);
+}
+</script>
+</body>
+</html>
